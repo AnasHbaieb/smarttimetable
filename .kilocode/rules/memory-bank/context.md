@@ -1,8 +1,8 @@
-# Active Context: Next.js Starter Template
+# Active Context: SmartTimetable
 
 ## Current State
 
-**Template Status**: ✅ Ready for development
+**Project Status**: ✅ Core feature complete — Prisma schema, scheduling algorithm, and dashboard UI implemented
 
 The template is a clean Next.js 16 starter with TypeScript and Tailwind CSS 4. It's ready for AI-assisted expansion to build any type of application.
 
@@ -14,15 +14,28 @@ The template is a clean Next.js 16 starter with TypeScript and Tailwind CSS 4. I
 - [x] ESLint configuration
 - [x] Memory bank documentation
 - [x] Recipe system for common features
+- [x] Prisma v7 schema with Teacher, Classroom, Subject, StudentGroup, Lesson, AvailabilitySlot
+- [x] DB-level unique constraints preventing double-booking
+- [x] Greedy gap-minimising scheduling algorithm with validateSchedule
+- [x] REST API: GET /api/schedule (seed) + POST /api/schedule (run algorithm)
+- [x] Weekly timetable grid UI (drag-and-drop, colour-coded subjects)
+- [x] Dark mode toggle (class-based, persisted to localStorage)
+- [x] Stats bar + subject legend + group filter pills
 
 ## Current Structure
 
 | File/Directory | Purpose | Status |
 |----------------|---------|--------|
-| `src/app/page.tsx` | Home page | ✅ Ready |
-| `src/app/layout.tsx` | Root layout | ✅ Ready |
-| `src/app/globals.css` | Global styles | ✅ Ready |
-| `.kilocode/` | AI context & recipes | ✅ Ready |
+| `prisma/schema.prisma` | All 6 entity models + DayOfWeek enum | ✅ Done |
+| `prisma/migrations/` | SQLite migration | ✅ Applied |
+| `src/lib/scheduler.ts` | Scheduling algorithm + validators | ✅ Done |
+| `src/lib/prisma.ts` | Prisma singleton with libsql adapter | ✅ Done |
+| `src/app/api/schedule/route.ts` | GET (seed) + POST (generate) | ✅ Done |
+| `src/app/timetable/page.tsx` | Main dashboard page (client) | ✅ Done |
+| `src/components/TimetableGrid.tsx` | Weekly grid with drag-and-drop | ✅ Done |
+| `src/components/StatsBar.tsx` | Stats cards + violations panel | ✅ Done |
+| `src/components/ThemeToggle.tsx` | Dark/light mode toggle | ✅ Done |
+| `src/app/page.tsx` | Redirects to /timetable | ✅ Done |
 
 ## Current Focus
 
@@ -85,3 +98,4 @@ export async function GET() {
 | Date | Changes |
 |------|---------|
 | Initial | Template created with base setup |
+| 2026-03-25 | SmartTimetable: Prisma schema, scheduling algorithm, timetable dashboard UI |
