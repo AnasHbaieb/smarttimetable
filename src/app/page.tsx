@@ -1,3 +1,9 @@
+import { redirect } from "next/navigation";
+
+/**
+ * Root route  /
+ * Immediately redirects to the timetable dashboard.
+ */
 export default function Home() {
-  return <main className="min-h-screen bg-neutral-900" />;
+  redirect("/timetable");
 }

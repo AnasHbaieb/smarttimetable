@@ -1,0 +1,165 @@
+// ============================================================
+//  SmartTimetable — Prisma Schema
+//  Database: SQLite (swap to postgresql for production)
+// ============================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ────────────────────────────────────────────────────────────
+//  SUBJECT
+//  Represents an academic subject (e.g. Mathematics).
+//  weeklyHours  – how many 1-hour lesson slots are needed per week.
+// ────────────────────────────────────────────────────────────
+model Subject {
+  id          Int      @id @default(autoincrement())
+  title       String   @unique
+  weeklyHours Int      // e.g. 5 = five 1-hour slots distributed Mon–Sat
+
+  // Relations
+  teachers    Teacher[]  // teachers qualified to teach this subject
+  lessons     Lesson[]   // scheduled instances of this subject
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+// ────────────────────────────────────────────────────────────
+//  TEACHER
+//  A single subject specialist with named availability slots.
+// ────────────────────────────────────────────────────────────
+model Teacher {
+  id          Int      @id @default(autoincrement())
+  name        String
+  subjectId   Int
+  subject     Subject  @relation(fields: [subjectId], references: [id])
+
+  // Availability: which (Day, StartTime, EndTime) windows the teacher is free
+  availability AvailabilitySlot[]
+
+  // Lessons this teacher is assigned to
+  lessons      Lesson[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([subjectId])
+}
+
+// ────────────────────────────────────────────────────────────
+//  AVAILABILITY SLOT
+//  Declares when a Teacher is available to be scheduled.
+//  The scheduler only places a lesson inside a matching slot.
+// ────────────────────────────────────────────────────────────
+model AvailabilitySlot {
+  id        Int     @id @default(autoincrement())
+  teacherId Int
+  teacher   Teacher @relation(fields: [teacherId], references: [id])
+
+  day       DayOfWeek
+  startTime String    // "HH:MM"  – 24-hour format
+  endTime   String    // "HH:MM"
+
+  @@unique([teacherId, day, startTime])   // teacher cannot list same slot twice
+  @@index([teacherId])
+}
+
+// ────────────────────────────────────────────────────────────
+//  CLASSROOM
+//  A physical room with a maximum student capacity.
+// ────────────────────────────────────────────────────────────
+model Classroom {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  capacity Int      // maximum students that can occupy the room
+
+  lessons  Lesson[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ────────────────────────────────────────────────────────────
+//  STUDENT GROUP
+//  A cohort identified by academic grade + section letter.
+//  e.g. Grade 10 / Section A
+// ────────────────────────────────────────────────────────────
+model StudentGroup {
+  id      Int    @id @default(autoincrement())
+  grade   Int    // e.g. 10
+  section String // e.g. "A"
+
+  lessons Lesson[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([grade, section])  // (10, "A") is unique across the school
+}
+
+// ────────────────────────────────────────────────────────────
+//  LESSON (scheduled timetable entry)
+//  The central join table that ties every entity together.
+//  One row = one booked lesson slot in the weekly timetable.
+//
+//  Conflict-prevention constraints (@@unique):
+//    1. A teacher cannot teach two lessons at the same (day, time).
+//    2. A classroom cannot host two groups at the same (day, time).
+//    3. A student group cannot have two lessons at the same (day, time).
+// ────────────────────────────────────────────────────────────
+model Lesson {
+  id             Int          @id @default(autoincrement())
+
+  // Foreign keys
+  subjectId      Int
+  subject        Subject      @relation(fields: [subjectId], references: [id])
+
+  teacherId      Int
+  teacher        Teacher      @relation(fields: [teacherId], references: [id])
+
+  classroomId    Int
+  classroom      Classroom    @relation(fields: [classroomId], references: [id])
+
+  studentGroupId Int
+  studentGroup   StudentGroup @relation(fields: [studentGroupId], references: [id])
+
+  // Time slot
+  day            DayOfWeek
+  startTime      String       // "HH:MM"
+  endTime        String       // "HH:MM"
+
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  // ── Hard conflict-prevention constraints ──────────────────
+  // 1. Same teacher cannot appear twice at the same (day, startTime)
+  @@unique([teacherId, day, startTime], name: "teacher_no_double_booking")
+
+  // 2. Same classroom cannot host two groups at the same (day, startTime)
+  @@unique([classroomId, day, startTime], name: "classroom_no_double_booking")
+
+  // 3. Same student group cannot have two lessons at the same (day, startTime)
+  @@unique([studentGroupId, day, startTime], name: "group_no_double_booking")
+
+  @@index([teacherId])
+  @@index([classroomId])
+  @@index([studentGroupId])
+  @@index([day])
+}
+
+// ────────────────────────────────────────────────────────────
+//  ENUM — Days the school operates (Monday to Saturday)
+// ────────────────────────────────────────────────────────────
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+}

@@ -3,7 +3,8 @@ import nextConfig from "eslint-config-next";
 const eslintConfig = [
   ...nextConfig,
   {
-    ignores: ["node_modules/**"],
+    // Ignore auto-generated files (Prisma client output, node_modules)
+    ignores: ["node_modules/**", "src/generated/**"],
   },
 ];
 

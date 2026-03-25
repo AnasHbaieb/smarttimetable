@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Next.js Template",
-  description: "A minimal Next.js starter template",
+  title: "SmartTimetable",
+  description: "School Timetable Management System — conflict-free scheduling with gap minimisation",
 };
 
 export default function RootLayout({
@@ -23,7 +23,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    /**
+     * suppressHydrationWarning is required because ThemeToggle modifies
+     * the class attribute on <html> on the client, which would otherwise
+     * trigger a hydration mismatch warning.
+     */
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
